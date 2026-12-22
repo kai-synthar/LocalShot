@@ -1,0 +1,9 @@
+# .gitignore
+bin/
+obj/
+publish/
+artifacts/
+TestResults/
+.vs/
+.idea/
+*.user

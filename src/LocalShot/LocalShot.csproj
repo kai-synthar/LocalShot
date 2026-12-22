@@ -1,0 +1,19 @@
+<!-- src/LocalShot/LocalShot.csproj -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Потрібно для COM-викликів DXGI та попіксельного змішування маркера. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\LocalShot.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LocalShot.Core\LocalShot.Core.csproj" />
+    <EmbeddedResource Include="Assets\LocalShot.ico" LogicalName="LocalShot.ico" />
+    <InternalsVisibleTo Include="LocalShot.Tests" />
+  </ItemGroup>
+</Project>

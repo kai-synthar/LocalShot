@@ -1,0 +1,7 @@
+<!-- src/LocalShot.Core/LocalShot.Core.csproj -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Чиста логіка без WinForms і GDI+, тому її тести не потребують Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+</Project>
