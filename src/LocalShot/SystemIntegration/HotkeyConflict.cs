@@ -21,22 +21,20 @@ internal static class HotkeyConflict
         ("Greenshot", "Greenshot"),
     ];
 
-    /// <summary>
-    /// Чи віддає Windows клавішу PrtScn «Ножицям». Без явного параметра нові збірки Windows 11 роблять це
-    /// типово, але лише коли «Ножиці» встановлені: їх можна видалити, і тоді конфлікту немає.
-    /// </summary>
-    public static bool WithSnippingTool(HotkeyGesture gesture)
+    /// <summary>Чи відкриває Windows за клавішею PrtScn власне «Захоплення фрагмента екрана».</summary>
+    public static bool WithWindowsCapture(HotkeyGesture gesture)
     {
-        if (gesture != HotkeyGesture.Default || !IsSnippingToolInstalled())
-        {
-            return false;
-        }
-
         using var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Keyboard");
-        return key?.GetValue("PrintScreenKeyForSnippingEnabled") is int value
-            ? value != 0
-            : Environment.OSVersion.Version.Build >= 22621;
+        return IsTakenByWindows(
+            gesture, key?.GetValue("PrintScreenKeyForSnippingEnabled") as int?, Environment.OSVersion.Version.Build);
     }
+
+    /// <summary>
+    /// Поки користувач не чіпав перемикач, значення в реєстрі немає, а нові збірки Windows 11 вважають його ввімкненим.
+    /// Наявність програми «Ножиці» нічого не доводить: захоплення працює і без неї, як частина самої Windows.
+    /// </summary>
+    internal static bool IsTakenByWindows(HotkeyGesture gesture, int? registryValue, int windowsBuild) =>
+        gesture == HotkeyGesture.Default && (registryValue is { } value ? value != 0 : windowsBuild >= 22621);
 
     public static void OpenWindowsSettings()
     {
@@ -60,10 +58,11 @@ internal static class HotkeyConflict
     }
 
     /// <summary>Повертає true, якщо користувач хоче відкрити параметри Windows.</summary>
-    public static bool ExplainSnippingTool() => Ask(
-        "PrtScn відкриває «Ножиці» Windows",
-        "Щоб клавіша працювала в LocalShot, вимкніть у параметрах клавіатури Windows "
-            + "відкриття захоплення екрана клавішею Print Screen.",
+    public static bool ExplainWindowsCapture() => Ask(
+        "PrtScn відкриває захоплення екрана Windows",
+        "Поки це ввімкнено, замість LocalShot з'являється смужка Windows із кнопками.\n\n"
+            + "Натисніть «Відкрити параметри Windows»: відкриється сторінка «Клавіатура». "
+            + "Вимкніть на ній перемикач, у назві якого є Print Screen.",
         "Відкрити параметри Windows");
 
     private static bool Ask(string heading, string text, string action)
@@ -98,9 +97,4 @@ internal static class HotkeyConflict
 
         return null;
     }
-
-    // Псевдонім запуску з'являється й зникає разом із пакетом «Ножиць» поточного користувача.
-    private static bool IsSnippingToolInstalled() => File.Exists(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        @"Microsoft\WindowsApps\SnippingTool.exe"));
 }

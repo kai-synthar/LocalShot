@@ -167,13 +167,13 @@ internal sealed class SettingsForm : Form
         {
             AutoSize = true,
             MaximumSize = new Size(410, 0),
-            Text = "Windows 11 віддає PrtScn програмі «Ножиці». Щоб клавіша працювала тут, "
-                + "вимкніть це в параметрах клавіатури Windows.",
+            Text = "PrtScn зараз відкриває захоплення екрана Windows. Щоб клавіша працювала тут, "
+                + "вимкніть у параметрах клавіатури перемикач, у назві якого є Print Screen.",
         };
         var open = new LinkLabel { Text = "Відкрити параметри клавіатури", AutoSize = true };
         open.LinkClicked += (_, _) => HotkeyConflict.OpenWindowsSettings();
 
-        void UpdateHint() => hint.Visible = open.Visible = HotkeyConflict.WithSnippingTool(_hotkey.Gesture);
+        void UpdateHint() => hint.Visible = open.Visible = HotkeyConflict.WithWindowsCapture(_hotkey.Gesture);
         _hotkey.TextChanged += (_, _) => UpdateHint();
         UpdateHint();
 

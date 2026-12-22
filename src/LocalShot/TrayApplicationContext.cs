@@ -80,16 +80,19 @@ internal sealed class TrayApplicationContext : ApplicationContext
     /// <summary>Реєструє хоткей і пояснює проблему в діалозі, якщо вона є.</summary>
     private void ApplyHotkey()
     {
-        if (!TryRegisterHotkey())
+        bool registered = TryRegisterHotkey();
+
+        // Захоплення Windows перевіряється першим: воно може перехоплювати PrtScn і тоді, коли реєстрація вдалася.
+        if (HotkeyConflict.WithWindowsCapture(_settings.Hotkey))
         {
-            if (HotkeyConflict.ExplainOccupied(_settings.Hotkey))
+            if (HotkeyConflict.ExplainWindowsCapture())
             {
-                ShowSettings();
+                HotkeyConflict.OpenWindowsSettings();
             }
         }
-        else if (HotkeyConflict.WithSnippingTool(_settings.Hotkey) && HotkeyConflict.ExplainSnippingTool())
+        else if (!registered && HotkeyConflict.ExplainOccupied(_settings.Hotkey))
         {
-            HotkeyConflict.OpenWindowsSettings();
+            ShowSettings();
         }
     }
 
