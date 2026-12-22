@@ -2,11 +2,13 @@
 using System.Windows.Interop;
 using System.Windows.Threading;
 using LocalShot.Interop;
+using LocalShot.SystemIntegration;
 
 namespace LocalShot.Tray;
 
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 /// <summary>Меню значка в треї.</summary>
 internal sealed partial class TrayMenu : ContextMenu
@@ -16,6 +18,7 @@ internal sealed partial class TrayMenu : ContextMenu
     private readonly Action _showSettings;
     private readonly Action _exit;
     private Action? _selected;
+    private TaskbarTheme? _theme;
 
     public TrayMenu(Action takeScreenshot, Action openFolder, Action showSettings, Action exit)
     {
@@ -30,7 +33,41 @@ internal sealed partial class TrayMenu : ContextMenu
     {
         ScreenshotItem.InputGestureText = hotkey;
         _selected = null;
+
+        // Тему читаємо щоразу: користувач може змінити її, поки програма працює.
+        // За високої контрастності кольори задає Windows, і ThemeMode програми вже їх ураховує.
+        ApplyTheme(SystemParameters.HighContrast ? null : TaskbarTheme.Read());
         IsOpen = true;
+    }
+
+    /// <summary>
+    /// Меню трею має виглядати як системні меню панелі завдань, а не як вікна програм, тому тема в нього власна.
+    /// Null повертає тему програми.
+    /// </summary>
+    internal void ApplyTheme(TaskbarTheme? theme)
+    {
+        if (theme == _theme)
+        {
+            return;
+        }
+
+        _theme = theme;
+        Resources.MergedDictionaries.Clear();
+        ClearValue(BackgroundProperty);
+        if (theme is not { } taskbar)
+        {
+            return;
+        }
+
+        string name = taskbar.IsDark ? "Dark" : "Light";
+        Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri($"pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.{name}.xaml"),
+        });
+        if (taskbar.Accent is { } accent)
+        {
+            Background = new SolidColorBrush(accent);
+        }
     }
 
     protected override void OnOpened(RoutedEventArgs e)
