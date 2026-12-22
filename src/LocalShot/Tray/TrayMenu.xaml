@@ -11,7 +11,49 @@
         <!-- Перший шрифт є у Windows 11, другий у Windows 10. -->
         <Style x:Key="Glyph" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="14" />
+            <!-- Без цього значок напівжирного пункту успадкує його FontWeight і матиме товщі лінії за решту. -->
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!--
+            Власний шаблон потрібен лише заради висоти рядка: у шаблоні Fluent відступи 8,6 задані жорстко, і рядок
+            виходить близько 35 px. Тут він 28 px. Прапорців і підменю в цьому меню немає, тому й у шаблоні їх немає.
+            Стиль Fluent не успадковано через BasedOn: він задає Template тригером, а той має перевагу над Setter.
+        -->
+        <Style TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Row" Margin="4,1" Padding="8,0" Height="26" CornerRadius="4"
+                                Background="{TemplateBinding Background}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Content="{TemplateBinding Icon}" VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                                                  VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Margin="24,0,0,0" VerticalAlignment="Center" FontSize="12"
+                                           FontWeight="Normal" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           Text="{TemplateBinding InputGestureText}" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background"
+                                        Value="{DynamicResource MenuBarItemBackgroundSelected}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </ContextMenu.Resources>
     <MenuItem x:Name="ScreenshotItem" Header="Зробити знімок" FontWeight="SemiBold" Click="OnScreenshotClick">
