@@ -72,10 +72,27 @@ public sealed class SettingsTests : IDisposable
     public void ЗнімкиЗаОднуСекундуНеЗатираютьОдинОдного()
     {
         var time = new DateTime(2026, 12, 22, 21, 1, 35);
-        string first = ScreenshotFileName.CreateUniquePath(_folder, time, ImageFileFormat.Png);
+        string first = ScreenshotFileName.CreateUniquePath(_folder, null, time, new(10, 20), ImageFileFormat.Png);
         Assert.Equal("LocalShot_2026-12-22_21-01-35.png", Path.GetFileName(first));
         File.WriteAllText(first, "");
         Assert.Equal("LocalShot_2026-12-22_21-01-35_2.png",
-            Path.GetFileName(ScreenshotFileName.CreateUniquePath(_folder, time, ImageFileFormat.Png)));
+            Path.GetFileName(ScreenshotFileName.CreateUniquePath(_folder, null, time, new(10, 20), ImageFileFormat.Png)));
     }
+
+    [Theory]
+    [InlineData("Знімок {рік}.{місяць}.{день} {ширина}x{висота}", "Знімок 2026.12.22 1920x1080")]
+    [InlineData("{дата} {час}", "2026-12-22 21-01-35")]
+    [InlineData("a/b:c?", "a_b_c_")]
+    [InlineData("{невідоме}", "{невідоме}")]
+    [InlineData("  ...  ", "LocalShot_2026-12-22_21-01-35")]
+    [InlineData("назва. ", "назва")]
+    [InlineData("con", "_con")]
+    [InlineData("nul.txt", "_nul.txt")]
+    public void ШаблонДаєДопустимуНазву(string template, string expected) => Assert.Equal(
+        expected, ScreenshotFileName.CreateStem(template, new(2026, 12, 22, 21, 1, 35), new(1920, 1080)));
+
+    [Fact]
+    public void УсіПоляЗПоясненьПідставляються() => Assert.All(
+        ScreenshotFileName.Tokens,
+        t => Assert.DoesNotContain("{", ScreenshotFileName.CreateStem(t.Token, DateTime.Now, new(1, 2))));
 }

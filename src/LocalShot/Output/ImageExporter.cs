@@ -26,7 +26,8 @@ internal static class ImageExporter
     public static string SaveToFolder(Bitmap image, AppSettings settings)
     {
         Directory.CreateDirectory(settings.SaveFolder);
-        string path = ScreenshotFileName.CreateUniquePath(settings.SaveFolder, DateTime.Now, settings.Format);
+        string path = ScreenshotFileName.CreateUniquePath(
+            settings.SaveFolder, settings.FileNameTemplate, DateTime.Now, image.Size, settings.Format);
         Save(image, path, settings.Format, settings.JpegQuality);
         return path;
     }

@@ -4,6 +4,7 @@ using System.Drawing.Imaging;
 using LocalShot.Core.Annotations;
 using LocalShot.Core.Geometry;
 using LocalShot.Core.Settings;
+using LocalShot.Core.Storage;
 using LocalShot.Interop;
 using LocalShot.Output;
 using LocalShot.Rendering;
@@ -402,12 +403,14 @@ internal sealed class OverlayForm : Form
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
 
+    /// <summary>Напис розміру над рамкою. Якщо там край екрана або панель, він переходить усередину.</summary>
     private Rectangle LabelBounds()
     {
-        int width = S(90), height = S(20), y = _selection.Y - height - S(8);
-
-        // Над рамкою немає місця: напис переходить усередину.
-        return new Rectangle(_selection.X, y >= 0 ? y : _selection.Y + S(8), width, height);
+        var above = new Rectangle(_selection.X, _selection.Y - S(28), S(90), S(20));
+        var inside = above with { X = _selection.X + S(8), Y = _selection.Y + S(8) };
+        return above.Y >= 0 && !_panels.Areas.Any(above.IntersectsWith) ? above
+            : !_panels.Areas.Any(inside.IntersectsWith) ? inside
+            : inside with { Y = _selection.Bottom - S(28) };
     }
 
     /// <summary>Рамка разом з усім, що виступає за неї: ручками та написом розміру.</summary>
@@ -769,8 +772,7 @@ internal sealed class OverlayForm : Form
             FilterIndex = _settings.Format == ImageFileFormat.Png ? 1 : 2,
             AddExtension = true,
             InitialDirectory = _settings.SaveFolder,
-            FileName = Path.GetFileNameWithoutExtension(
-                Core.Storage.ScreenshotFileName.Create(DateTime.Now, _settings.Format)),
+            FileName = ScreenshotFileName.CreateStem(_settings.FileNameTemplate, DateTime.Now, _selection.Size),
         };
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {

@@ -17,6 +17,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly SettingsStore _store = new(SettingsStore.DefaultPath);
     private readonly GlobalHotkey _hotkey = new();
     private readonly NotifyIcon _tray;
+    private readonly global::System.Windows.Forms.Timer _hotkeyRetry = new() { Interval = 3000 };
     private AppSettings _settings;
     private bool _busy;
 
@@ -40,6 +41,15 @@ internal sealed class TrayApplicationContext : ApplicationContext
         };
         _tray.DoubleClick += (_, _) => TakeScreenshot(allowQuiet: false);
         _hotkey.Pressed += (_, _) => TakeScreenshot(allowQuiet: true);
+        _hotkeyRetry.Tick += (_, _) => TryRegisterHotkey();
+
+        // Діалог потребує циклу повідомлень, а він починається лише після конструктора.
+        Application.Idle += OnFirstIdle;
+    }
+
+    private void OnFirstIdle(object? sender, EventArgs e)
+    {
+        Application.Idle -= OnFirstIdle;
         ApplyHotkey();
     }
 
@@ -47,6 +57,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         if (disposing)
         {
+            _hotkeyRetry.Dispose();
             _hotkey.Dispose();
             _tray.Visible = false;
             _tray.ContextMenuStrip?.Dispose();
@@ -56,17 +67,29 @@ internal sealed class TrayApplicationContext : ApplicationContext
         base.Dispose(disposing);
     }
 
+    /// <summary>Реєструє хоткей. Поки його тримає інша програма, спроби повторюються за таймером.</summary>
+    private bool TryRegisterHotkey()
+    {
+        bool registered = _hotkey.Register(_settings.Hotkey);
+        string name = HotkeyBox.Describe(_settings.Hotkey);
+        _tray.Text = registered ? $"LocalShot ({name})" : $"LocalShot: клавіша {name} зайнята";
+        _hotkeyRetry.Enabled = !registered;
+        return registered;
+    }
+
+    /// <summary>Реєструє хоткей і пояснює проблему в діалозі, якщо вона є.</summary>
     private void ApplyHotkey()
     {
-        string name = HotkeyBox.Describe(_settings.Hotkey);
-        _tray.Text = $"LocalShot ({name})";
-        if (!_hotkey.Register(_settings.Hotkey))
+        if (!TryRegisterHotkey())
         {
-            ShowWarning($"Клавішу {name} зайняла інша програма. Виберіть іншу в налаштуваннях.");
+            if (HotkeyConflict.ExplainOccupied(_settings.Hotkey))
+            {
+                ShowSettings();
+            }
         }
-        else if (SnippingToolConflict.Exists(_settings.Hotkey))
+        else if (HotkeyConflict.WithSnippingTool(_settings.Hotkey) && HotkeyConflict.ExplainSnippingTool())
         {
-            ShowWarning("Windows віддає PrtScn програмі «Ножиці». Як це вимкнути, написано в налаштуваннях LocalShot.");
+            HotkeyConflict.OpenWindowsSettings();
         }
     }
 
@@ -121,7 +144,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _busy = true;
 
+        var previousHotkey = _settings.Hotkey;
+
         // Інакше натискання поточної комбінації в полі хоткея робило б знімок.
+        _hotkeyRetry.Stop();
         _hotkey.Unregister();
         try
         {
@@ -139,6 +165,15 @@ internal sealed class TrayApplicationContext : ApplicationContext
         finally
         {
             _busy = false;
+        }
+
+        // Без зміни клавіші діалог не повторюється: про конфлікт користувач уже знає.
+        if (_settings.Hotkey == previousHotkey)
+        {
+            TryRegisterHotkey();
+        }
+        else
+        {
             ApplyHotkey();
         }
     }

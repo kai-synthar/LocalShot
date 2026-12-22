@@ -1,6 +1,7 @@
 // src/LocalShot/Settings/SettingsForm.cs
 using LocalShot.Core.Annotations;
 using LocalShot.Core.Settings;
+using LocalShot.Core.Storage;
 using LocalShot.Input;
 using LocalShot.Overlay;
 using LocalShot.SystemIntegration;
@@ -16,6 +17,7 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _autostart = Check("Запускати разом з Windows");
     private readonly CheckBox _autoSave = Check("«Копіювати» також зберігає файл у теку");
     private readonly TextBox _folder = new() { Width = 280 };
+    private readonly TextBox _fileName = new() { Width = 280 };
     private readonly ComboBox _format = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80 };
     private readonly NumericUpDown _quality = new() { Minimum = 1, Maximum = 100, Width = 80 };
     private readonly NumericUpDown _thickness = Thickness();
@@ -71,6 +73,7 @@ internal sealed class SettingsForm : Form
         QuietModeInFullscreen = _quiet.Checked,
         AutoSaveOnCopy = _autoSave.Checked,
         SaveFolder = _folder.Text.Trim(),
+        FileNameTemplate = _fileName.Text,
         Format = _format.SelectedIndex == 1 ? ImageFileFormat.Jpg : ImageFileFormat.Png,
         JpegQuality = (int)_quality.Value,
         DrawColor = _color.BackColor,
@@ -137,6 +140,7 @@ internal sealed class SettingsForm : Form
         _autostart.Checked = autostart;
         _autoSave.Checked = settings.AutoSaveOnCopy;
         _folder.Text = settings.SaveFolder;
+        _fileName.Text = settings.FileNameTemplate;
         _format.Items.AddRange(["PNG", "JPG"]);
         _format.SelectedIndex = settings.Format == ImageFileFormat.Jpg ? 1 : 0;
         _quality.Value = settings.JpegQuality;
@@ -167,9 +171,9 @@ internal sealed class SettingsForm : Form
                 + "вимкніть це в параметрах клавіатури Windows.",
         };
         var open = new LinkLabel { Text = "Відкрити параметри клавіатури", AutoSize = true };
-        open.LinkClicked += (_, _) => SnippingToolConflict.OpenWindowsSettings();
+        open.LinkClicked += (_, _) => HotkeyConflict.OpenWindowsSettings();
 
-        void UpdateHint() => hint.Visible = open.Visible = SnippingToolConflict.Exists(_hotkey.Gesture);
+        void UpdateHint() => hint.Visible = open.Visible = HotkeyConflict.WithSnippingTool(_hotkey.Gesture);
         _hotkey.TextChanged += (_, _) => UpdateHint();
         UpdateHint();
 
@@ -195,12 +199,39 @@ internal sealed class SettingsForm : Form
             }
         };
 
+        var insert = new Button { Text = "+", Width = 36 };
+        var tokens = new ContextMenuStrip();
+        foreach (var (token, description) in ScreenshotFileName.Tokens)
+        {
+            tokens.Items.Add($"{token}   {description}", null, (_, _) =>
+            {
+                _fileName.SelectedText = token;
+                _fileName.Focus();
+            });
+        }
+
+        tokens.Items.Add(new ToolStripSeparator());
+        tokens.Items.Add("Типова назва", null, (_, _) => _fileName.Text = ScreenshotFileName.DefaultTemplate);
+        insert.Click += (_, _) => tokens.Show(insert, new Point(0, insert.Height));
+        insert.Disposed += (_, _) => tokens.Dispose();
+
+        var example = new Label { AutoSize = true, MaximumSize = new Size(320, 0), ForeColor = SystemColors.GrayText };
+        void UpdateExample() => example.Text = "Приклад: "
+            + ScreenshotFileName.CreateStem(_fileName.Text, DateTime.Now, new Size(1920, 1080))
+            + ScreenshotFileName.Extension(_format.SelectedIndex == 1 ? ImageFileFormat.Jpg : ImageFileFormat.Png)
+            + "\nКнопка «+» додає дату, час або розмір. Якщо така назва вже є, додається _2.";
+        _fileName.TextChanged += (_, _) => UpdateExample();
+        _format.SelectedIndexChanged += (_, _) => UpdateExample();
+        UpdateExample();
+
         void UpdateQuality() => _quality.Enabled = _format.SelectedIndex == 1;
         _format.SelectedIndexChanged += (_, _) => UpdateQuality();
         UpdateQuality();
         return Page("Збереження",
             [_autoSave],
             [Caption("Тека:"), _folder, browse],
+            [Caption("Назва файлу:"), _fileName, insert],
+            [new Label(), example],
             [Caption("Формат:"), _format],
             [Caption("Якість JPG:"), _quality]);
     }

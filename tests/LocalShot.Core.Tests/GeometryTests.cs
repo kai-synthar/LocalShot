@@ -67,22 +67,28 @@ public class GeometryTests
         {
             var selection = i == 0 ? monitor : SelectionGeometry.FromPoints(
                 new(x + random.Next(w), y + random.Next(h)), new(x + random.Next(w), y + random.Next(h)), monitor);
-            var p = PanelLayout.Arrange(selection, monitor, S(40, 300), S(120, 40), S(420, 40), 6);
+            var p = PanelLayout.Arrange(selection, monitor, S(38, 262), S(424, 38), 6);
 
-            Assert.All([p.Tools, p.Actions, p.Options], r => Assert.True(monitor.Contains(r), $"{selection}: {r}"));
-            Assert.False(p.Tools.IntersectsWith(p.Actions), $"{selection}: {p}");
-            Assert.False(p.Tools.IntersectsWith(p.Options), $"{selection}: {p}");
-            Assert.False(p.Actions.IntersectsWith(p.Options), $"{selection}: {p}");
+            Assert.All([p.Tools, p.Bar], r => Assert.True(monitor.Contains(r), $"{selection}: {r}"));
+            Assert.False(p.Tools.IntersectsWith(p.Bar), $"{selection}: {p}");
         }
     }
 
-    [Fact]
-    public void Arrange_ЗаДостатньогоМісцяПанеліПозаРамкою()
+    [Theory]
+    [InlineData(100, 100, 600, 400, 706, 506, false)] // Більше місця праворуч і знизу.
+    [InlineData(1200, 600, 600, 400, 1156, 556, true)] // Більше місця ліворуч і зверху.
+    public void Arrange_ПанеліВпритулЗБокуДеБільшеМісця(
+        int x, int y, int w, int h, int toolsX, int barY, bool onLeft)
     {
-        var s = new Rectangle(500, 400, 600, 300);
-        var p = PanelLayout.Arrange(s, Screen, new(40, 300), new(120, 40), new(420, 40), 6);
-        Assert.Equal(s.Right + 6, p.Tools.Left);
-        Assert.Equal(s.Bottom + 6, p.Actions.Top);
-        Assert.Equal(p.Actions.Bottom + 6, p.Options.Top);
+        var p = PanelLayout.Arrange(new(x, y, w, h), Screen, new(38, 262), new(424, 38), 6);
+        Assert.Equal((toolsX, barY, onLeft), (p.Tools.X, p.Bar.Y, p.ToolsOnLeft));
+    }
+
+    [Fact]
+    public void Arrange_НаВесьЕкранОбидвіПанеліВСерединіБіляОдногоКута()
+    {
+        var p = PanelLayout.Arrange(Screen, Screen, new(38, 262), new(424, 38), 6);
+        Assert.Equal(new Rectangle(1920 - 6 - 38, 1080 - 6 - 262, 38, 262), p.Tools);
+        Assert.Equal(new Point(p.Tools.Left - 6, p.Tools.Bottom), new Point(p.Bar.Right, p.Bar.Bottom));
     }
 }

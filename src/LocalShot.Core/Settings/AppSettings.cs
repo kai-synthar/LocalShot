@@ -1,6 +1,7 @@
 // src/LocalShot.Core/Settings/AppSettings.cs
 using System.Drawing;
 using LocalShot.Core.Annotations;
+using LocalShot.Core.Storage;
 
 namespace LocalShot.Core.Settings;
 
@@ -29,6 +30,9 @@ public sealed record AppSettings
 
     public string SaveFolder { get; init; } = DefaultSaveFolder;
 
+    /// <summary>Шаблон назви файлу; поля описує <see cref="ScreenshotFileName.Tokens"/>.</summary>
+    public string FileNameTemplate { get; init; } = ScreenshotFileName.DefaultTemplate;
+
     public ImageFileFormat Format { get; init; } = ImageFileFormat.Png;
 
     public int JpegQuality { get; init; } = 92;
@@ -51,6 +55,9 @@ public sealed record AppSettings
     {
         Hotkey = Hotkey is { IsValid: true } ? Hotkey : HotkeyGesture.Default,
         SaveFolder = string.IsNullOrWhiteSpace(SaveFolder) ? DefaultSaveFolder : SaveFolder,
+        FileNameTemplate = string.IsNullOrWhiteSpace(FileNameTemplate)
+            ? ScreenshotFileName.DefaultTemplate
+            : FileNameTemplate.Trim(),
         Format = Enum.IsDefined(Format) ? Format : ImageFileFormat.Png,
         JpegQuality = Math.Clamp(JpegQuality, 1, 100),
         DrawThickness = Math.Clamp(DrawThickness, MinThickness, MaxThickness),

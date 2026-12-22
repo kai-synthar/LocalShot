@@ -1,6 +1,7 @@
 // src/LocalShot.Core/Settings/SettingsStore.cs
 using System.Drawing;
 using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -12,6 +13,9 @@ public sealed class SettingsStore(string filePath)
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
+
+        // Кирилиця в шаблоні назви й шляхах лишається читабельною. Файл локальний, у HTML не потрапляє.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new JsonStringEnumConverter(), new HexColorConverter() },
     };
 

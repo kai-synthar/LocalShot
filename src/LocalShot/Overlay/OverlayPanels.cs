@@ -16,6 +16,9 @@ internal sealed class OverlayPanels
 {
     private const int ButtonSize = 32;
     private const int SwatchSize = 24;
+    private const int SeparatorWidth = 9;
+
+    // Найменший відступ, за якого панель не накриває ручки рамки.
     private const int Gap = 6;
 
     private static readonly (ToolKind Tool, string Tooltip)[] Tools =
@@ -27,6 +30,13 @@ internal sealed class OverlayPanels
         (ToolKind.Ellipse, "Еліпс"),
         (ToolKind.Highlighter, "Маркер"),
         (ToolKind.Text, "Текст"),
+    ];
+
+    private static readonly (OverlayCommand Command, string Tooltip)[] Actions =
+    [
+        (OverlayCommand.Save, "Зберегти як… (Ctrl+S)"),
+        (OverlayCommand.Copy, "Копіювати (Ctrl+C або Enter)"),
+        (OverlayCommand.Close, "Закрити (Esc)"),
     ];
 
     private static readonly Color[] DrawPalette =
@@ -44,33 +54,37 @@ internal sealed class OverlayPanels
 
     private readonly List<OverlayButton> _buttons = [];
     private PanelPlacement _placement;
+    private Rectangle _monitor;
+    private Rectangle _separator;
     private float _scale = 1;
 
     public IReadOnlyList<OverlayButton> Buttons => _buttons;
 
     /// <summary>Області, які треба перемалювати після зміни розташування.</summary>
     public IEnumerable<Rectangle> Areas =>
-        new[] { _placement.Tools, _placement.Actions, _placement.Options }.Where(r => !r.IsEmpty);
+        new[] { _placement.Tools, _placement.Bar }.Where(r => !r.IsEmpty);
 
     public void Hide()
     {
         _buttons.Clear();
         _placement = default;
+        _separator = Rectangle.Empty;
     }
 
     public void Arrange(Rectangle selection, Rectangle monitor, int dpi, PanelState state)
     {
         _scale = dpi / 96f;
+        _monitor = monitor;
         int b = S(ButtonSize), pad = S(3);
         var options = CreateOptions(state);
-        int optionsWidth = options.Sum(o => o.Width) + pad * 2;
+        int separator = options.Count == 0 ? 0 : S(SeparatorWidth);
+        int optionsWidth = options.Sum(o => o.Width);
 
         _placement = PanelLayout.Arrange(
             selection,
             monitor,
             new Size(b + pad * 2, b * (Tools.Length + 1) + pad * 2),
-            new Size(b * 3 + pad * 2, b + pad * 2),
-            options.Count == 0 ? Size.Empty : new Size(optionsWidth, b + pad * 2),
+            new Size(b * Actions.Length + separator + optionsWidth + pad * 2, b + pad * 2),
             S(Gap));
 
         _buttons.Clear();
@@ -83,22 +97,24 @@ internal sealed class OverlayPanels
 
         _buttons.Add(new(OverlayCommand.Undo, new(_placement.Tools.X + pad, y, b, b), "Скасувати (Ctrl+Z)"));
 
-        int x = _placement.Actions.X + pad;
-        foreach (var (command, tooltip) in new[]
+        // Дії стоять біля спільного кута панелей, тому не зсуваються, коли з'являються параметри інструмента.
+        int left = _placement.Bar.X + pad, top = _placement.Bar.Y + pad;
+        int x = _placement.ToolsOnLeft ? left : left + optionsWidth + separator;
+        foreach (var (command, tooltip) in Actions)
         {
-            (OverlayCommand.Save, "Зберегти як… (Ctrl+S)"),
-            (OverlayCommand.Copy, "Копіювати (Ctrl+C або Enter)"),
-            (OverlayCommand.Close, "Закрити (Esc)"),
-        })
-        {
-            _buttons.Add(new(command, new(x, _placement.Actions.Y + pad, b, b), tooltip));
+            _buttons.Add(new(command, new(x, top, b, b), tooltip));
             x += b;
         }
 
-        x = _placement.Options.X + pad;
+        _separator = options.Count == 0
+            ? Rectangle.Empty
+            : new Rectangle(
+                (_placement.ToolsOnLeft ? x : left + optionsWidth) + separator / 2, top + S(5), S(1), b - S(10));
+
+        x = _placement.ToolsOnLeft ? x + separator : left;
         foreach (var (command, width, tooltip, color) in options)
         {
-            _buttons.Add(new(command, new(x, _placement.Options.Y + pad, width, b), tooltip, Color: color));
+            _buttons.Add(new(command, new(x, top, width, b), tooltip, Color: color));
             x += width;
         }
     }
@@ -108,12 +124,25 @@ internal sealed class OverlayPanels
     public bool Contains(Point point) => Areas.Any(a => a.Contains(point));
 
     /// <summary>
-    /// Підказка з'являється збоку від вертикальної панелі та під горизонтальною:
+    /// Підказка стає збоку від вертикальної панелі та під або над горизонтальною:
     /// інакше вона закривала б сусідню кнопку й перехоплювала клік по ній.
     /// </summary>
-    public Point TooltipLocation(OverlayButton button) => _placement.Tools.Contains(button.Bounds)
-        ? new Point(_placement.Tools.Right + S(4), button.Bounds.Top + S(6))
-        : new Point(button.Bounds.Left, button.Bounds.Bottom + S(6));
+    public Point TooltipLocation(OverlayButton button)
+    {
+        var size = TextRenderer.MeasureText(button.Tooltip, SystemFonts.StatusFont) + new Size(S(8), S(6));
+        if (_placement.Tools.Contains(button.Bounds))
+        {
+            int right = _placement.Tools.Right + S(4);
+            return new Point(
+                right + size.Width <= _monitor.Right ? right : _placement.Tools.Left - S(4) - size.Width,
+                button.Bounds.Top + S(6));
+        }
+
+        int below = _placement.Bar.Bottom + S(4);
+        return new Point(
+            Math.Min(button.Bounds.Left, _monitor.Right - size.Width),
+            below + size.Height <= _monitor.Bottom ? below : _placement.Bar.Top - S(4) - size.Height);
+    }
 
     public void Draw(Graphics g, PanelState state, OverlayButton? hovered)
     {
@@ -125,6 +154,12 @@ internal sealed class OverlayPanels
             using var border = new Pen(Color.FromArgb(150, 150, 150));
             g.FillPath(back, path);
             g.DrawPath(border, path);
+        }
+
+        if (!_separator.IsEmpty)
+        {
+            using var line = new SolidBrush(Color.FromArgb(205, 210, 214));
+            g.FillRectangle(line, _separator);
         }
 
         foreach (var button in _buttons)
