@@ -3,7 +3,12 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- WinForms: overlay, трей і хоткей. WPF: меню трею та вікно налаштувань у стилі Windows 11. -->
     <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <!-- Точка входу лишається в Program.cs, тому App.xaml є звичайною сторінкою. -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <StartupObject>LocalShot.Program</StartupObject>
     <!-- Потрібно для COM-викликів DXGI та попіксельного змішування маркера. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>Assets\LocalShot.ico</ApplicationIcon>
@@ -12,6 +17,8 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
+    <!-- WPF прибирає System.IO з неявних using. -->
+    <Using Include="System.IO" />
     <ProjectReference Include="..\LocalShot.Core\LocalShot.Core.csproj" />
     <EmbeddedResource Include="Assets\LocalShot.ico" LogicalName="LocalShot.ico" />
     <InternalsVisibleTo Include="LocalShot.Tests" />

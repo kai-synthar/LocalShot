@@ -1,4 +1,7 @@
 // src/LocalShot/Program.cs
+using System.Runtime.CompilerServices;
+using LocalShot.Tray;
+
 namespace LocalShot;
 
 internal static class Program
@@ -14,7 +17,18 @@ internal static class Program
         }
 
         ApplicationConfiguration.Initialize();
-        using var context = new TrayApplicationContext();
-        Application.Run(context);
+        Run();
+    }
+
+    /// <summary>
+    /// Окремий метод без вбудовування: завантаження збірок WPF саме вмикає слабший режим System DPI.
+    /// PerMonitorV2 має бути встановлений раніше, інакше рамка зсувалася б на моніторах із різним масштабом.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Run()
+    {
+        var app = new App();
+        using var tray = new TrayController(app.Shutdown);
+        app.Run();
     }
 }

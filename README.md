@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File scripts\publish.ps1   # publish\LocalSh
 ## Структура
 
 - `src/LocalShot.Core`: логіка без Windows API (геометрія, об'єкти малюнка, налаштування, імена файлів).
-- `src/LocalShot`: програма WinForms (захоплення, overlay, трей).
+- `src/LocalShot`: програма (захоплення й overlay на WinForms, меню трею та налаштування на WPF).
 - `tests`: тести обох частин. Вони не показують вікон, не чіпають екран і буфер обміну.
 - `docs/SPEC.md`: технічне завдання. `docs/DECISIONS_LOG.md`: рішення та відомі обмеження.
 

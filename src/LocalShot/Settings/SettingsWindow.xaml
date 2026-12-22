@@ -1,0 +1,157 @@
+<!-- src/LocalShot/Settings/SettingsWindow.xaml -->
+<Window x:Class="LocalShot.Settings.SettingsWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:input="clr-namespace:LocalShot.Input"
+        Title="Налаштування LocalShot"
+        Width="620" Height="720" MinWidth="560" MinHeight="360"
+        ShowInTaskbar="True"
+        UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,18,0,8" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="16,8" />
+        </Style>
+        <Style x:Key="Row" TargetType="DockPanel">
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="LastChildFill" Value="False" />
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="Amount" TargetType="TextBlock">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Width" Value="40" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,12,24,16">
+            <Button Content="Зберегти" MinWidth="110" IsDefault="True" Click="OnSaveClick"
+                    Style="{DynamicResource AccentButtonStyle}" />
+            <Button Content="Скасувати" MinWidth="110" Margin="8,0,0,0" IsCancel="True" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="24,0,24,8">
+
+                <TextBlock Text="Загальні" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <input:HotkeyBox x:Name="Hotkey" DockPanel.Dock="Right" Width="200" VerticalAlignment="Center"
+                                             AutomationProperties.Name="Клавіша знімка"
+                                             ToolTip="Клацніть і натисніть потрібну комбінацію"
+                                             TextChanged="OnHotkeyChanged" />
+                            <TextBlock Text="Клавіша знімка" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                        <StackPanel x:Name="WindowsCaptureHint" Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,4"
+                                       Text="PrtScn зараз відкриває захоплення екрана Windows. Щоб клавіша працювала тут, вимкніть у параметрах клавіатури перемикач, у назві якого є Print Screen." />
+                            <TextBlock FontSize="12">
+                                <Hyperlink Click="OnKeyboardSettingsClick">Відкрити параметри клавіатури</Hyperlink>
+                            </TextBlock>
+                        </StackPanel>
+                        <CheckBox x:Name="Quiet" Content="Тихий режим у повноекранних іграх і програмах" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="30,0,0,8"
+                                   Text="Гра не згортається: знімається весь монітор, знімок іде в буфер і файлом у теку." />
+                        <CheckBox x:Name="RunAtStartup" Content="Запускати разом з Windows" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Збереження" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox x:Name="AutoSave" Content="«Копіювати» також зберігає файл у теку" />
+                        <DockPanel Style="{StaticResource Row}" LastChildFill="True">
+                            <TextBlock Text="Тека" Width="110" Style="{StaticResource Caption}" />
+                            <Button Content="Огляд…" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                                    Click="OnBrowseClick" />
+                            <TextBox x:Name="Folder" VerticalAlignment="Center" AutomationProperties.Name="Тека" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}" LastChildFill="True">
+                            <TextBlock Text="Назва файлу" Width="110" Style="{StaticResource Caption}" />
+                            <Button x:Name="InsertToken" Content="Додати…" DockPanel.Dock="Right" Margin="8,0,0,0"
+                                    VerticalAlignment="Center" Click="OnInsertTokenClick" />
+                            <TextBox x:Name="FileNameTemplate" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Шаблон назви файлу" TextChanged="OnFileNameChanged" />
+                        </DockPanel>
+                        <TextBlock x:Name="FileNameExample" Style="{StaticResource Hint}" Margin="110,0,0,8" />
+                        <DockPanel Style="{StaticResource Row}">
+                            <ComboBox x:Name="Format" DockPanel.Dock="Right" Width="110" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Формат" SelectionChanged="OnFormatChanged">
+                                <ComboBoxItem Content="PNG" />
+                                <ComboBoxItem Content="JPG" />
+                            </ComboBox>
+                            <TextBlock Text="Формат" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                        <DockPanel x:Name="QualityRow" Style="{StaticResource Row}">
+                            <TextBlock Text="{Binding Value, ElementName=Quality}" Style="{StaticResource Amount}" />
+                            <Slider x:Name="Quality" DockPanel.Dock="Right" Width="200" Minimum="1" Maximum="100"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Якість JPG" />
+                            <TextBlock Text="Якість JPG" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Малювання" Style="{StaticResource SectionTitle}" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <Button x:Name="DrawColorButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Колір інструментів" Click="OnColorClick">
+                                <Rectangle Width="48" Height="16" RadiusX="3" RadiusY="3" />
+                            </Button>
+                            <TextBlock Text="Колір інструментів" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Text="{Binding Value, ElementName=DrawThickness}" Style="{StaticResource Amount}" />
+                            <Slider x:Name="DrawThickness" DockPanel.Dock="Right" Width="200"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Товщина ліній" />
+                            <TextBlock Text="Товщина ліній, пікселі" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <Button x:Name="HighlighterColorButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Колір маркера" Click="OnColorClick">
+                                <Rectangle Width="48" Height="16" RadiusX="3" RadiusY="3" />
+                            </Button>
+                            <TextBlock Text="Колір маркера" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <TextBlock Text="{Binding Value, ElementName=HighlighterThickness}" Style="{StaticResource Amount}" />
+                            <Slider x:Name="HighlighterThickness" DockPanel.Dock="Right" Width="200"
+                                    TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Товщина маркера" />
+                            <TextBlock Text="Товщина маркера, пікселі" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <Button x:Name="FontButton" DockPanel.Dock="Right" VerticalAlignment="Center" Click="OnFontClick" />
+                            <TextBlock Text="Шрифт тексту" Style="{StaticResource Caption}" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

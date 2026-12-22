@@ -47,7 +47,7 @@ internal static class HotkeyConflict
     /// </summary>
     public static bool ExplainOccupied(HotkeyGesture gesture)
     {
-        string name = HotkeyBox.Describe(gesture);
+        string name = HotkeyText.Describe(gesture);
         string owner = FindKnownProgram() is { } program ? $"Імовірно, це {program}: програма зараз запущена.\n\n" : "";
         return Ask(
             $"Клавішу {name} зайняла інша програма",

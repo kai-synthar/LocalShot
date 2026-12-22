@@ -1,6 +1,7 @@
-// src/LocalShot/TrayApplicationContext.cs
+// src/LocalShot/Tray/TrayController.cs
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Windows.Threading;
 using LocalShot.Capture;
 using LocalShot.Core.Settings;
 using LocalShot.Input;
@@ -9,69 +10,62 @@ using LocalShot.Overlay;
 using LocalShot.Settings;
 using LocalShot.SystemIntegration;
 
-namespace LocalShot;
+namespace LocalShot.Tray;
 
 /// <summary>Життєвий цикл програми: значок у треї, хоткей і запуск знімка.</summary>
-internal sealed class TrayApplicationContext : ApplicationContext
+internal sealed class TrayController : IDisposable
 {
     private readonly SettingsStore _store = new(SettingsStore.DefaultPath);
     private readonly GlobalHotkey _hotkey = new();
     private readonly NotifyIcon _tray;
+    private readonly TrayMenu _menu;
     private readonly global::System.Windows.Forms.Timer _hotkeyRetry = new() { Interval = 3000 };
     private AppSettings _settings;
     private bool _busy;
 
-    public TrayApplicationContext()
+    /// <param name="exit">Завершує цикл повідомлень програми.</param>
+    public TrayController(Action exit)
     {
         _settings = _store.Load();
+        _menu = new TrayMenu(() => TakeScreenshot(allowQuiet: false), OpenFolder, ShowSettings, exit);
 
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Зробити знімок", null, (_, _) => TakeScreenshot(allowQuiet: false));
-        menu.Items.Add("Відкрити теку знімків", null, (_, _) => OpenFolder());
-        menu.Items.Add("Налаштування…", null, (_, _) => ShowSettings());
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Вийти", null, (_, _) => ExitThread());
-
-        using var iconStream = typeof(TrayApplicationContext).Assembly.GetManifestResourceStream("LocalShot.ico")!;
+        using var iconStream = typeof(TrayController).Assembly.GetManifestResourceStream("LocalShot.ico")!;
         _tray = new NotifyIcon
         {
             Icon = new Icon(iconStream, SystemInformation.SmallIconSize),
-            ContextMenuStrip = menu,
             Visible = true,
         };
         _tray.DoubleClick += (_, _) => TakeScreenshot(allowQuiet: false);
+        _tray.MouseUp += OnTrayMouseUp;
         _hotkey.Pressed += (_, _) => TakeScreenshot(allowQuiet: true);
         _hotkeyRetry.Tick += (_, _) => TryRegisterHotkey();
 
         // Діалог потребує циклу повідомлень, а він починається лише після конструктора.
-        Application.Idle += OnFirstIdle;
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, ApplyHotkey);
     }
 
-    private void OnFirstIdle(object? sender, EventArgs e)
+    public void Dispose()
     {
-        Application.Idle -= OnFirstIdle;
-        ApplyHotkey();
+        _hotkeyRetry.Dispose();
+        _hotkey.Dispose();
+        _tray.Visible = false;
+        _tray.Dispose();
     }
 
-    protected override void Dispose(bool disposing)
+    private void OnTrayMouseUp(object? sender, MouseEventArgs e)
     {
-        if (disposing)
+        // Поки відкриті overlay або налаштування, усі пункти меню були б недоречні.
+        if (e.Button == MouseButtons.Right && !_busy)
         {
-            _hotkeyRetry.Dispose();
-            _hotkey.Dispose();
-            _tray.Visible = false;
-            _tray.ContextMenuStrip?.Dispose();
-            _tray.Dispose();
+            _menu.Open(HotkeyText.Describe(_settings.Hotkey));
         }
-
-        base.Dispose(disposing);
     }
 
     /// <summary>Реєструє хоткей. Поки його тримає інша програма, спроби повторюються за таймером.</summary>
     private bool TryRegisterHotkey()
     {
         bool registered = _hotkey.Register(_settings.Hotkey);
-        string name = HotkeyBox.Describe(_settings.Hotkey);
+        string name = HotkeyText.Describe(_settings.Hotkey);
         _tray.Text = registered ? $"LocalShot ({name})" : $"LocalShot: клавіша {name} зайнята";
         _hotkeyRetry.Enabled = !registered;
         return registered;
@@ -154,11 +148,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _hotkey.Unregister();
         try
         {
-            using var form = new SettingsForm(_settings, Autostart.IsEnabled);
-            if (form.ShowDialog() == DialogResult.OK)
+            var window = new SettingsWindow(_settings, Autostart.IsEnabled);
+            if (window.ShowDialog() == true)
             {
-                SaveSettings(form.Result);
-                Autostart.Set(form.AutostartRequested);
+                SaveSettings(window.Result);
+                Autostart.Set(window.AutostartRequested);
             }
         }
         catch (Exception e) when (e is UnauthorizedAccessException or global::System.Security.SecurityException)

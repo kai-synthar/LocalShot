@@ -1,8 +1,11 @@
 // src/LocalShot/Input/HotkeyBox.cs
-using System.ComponentModel;
 using LocalShot.Core.Settings;
 
 namespace LocalShot.Input;
+
+// Усередині namespace ці using мають перевагу над однойменними типами WinForms.
+using System.Windows.Controls;
+using System.Windows.Input;
 
 /// <summary>Поле, яке записує натиснуту комбінацію замість тексту.</summary>
 internal sealed class HotkeyBox : TextBox
@@ -11,66 +14,67 @@ internal sealed class HotkeyBox : TextBox
 
     public HotkeyBox()
     {
-        ReadOnly = true;
-        BackColor = SystemColors.Window;
-        Text = Describe(_gesture);
+        IsReadOnly = true;
+        Text = HotkeyText.Describe(_gesture);
+
+        // Стиль теми призначений рівно для TextBox, похідний клас сам його не отримує.
+        SetResourceReference(StyleProperty, typeof(TextBox));
     }
 
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public HotkeyGesture Gesture
     {
         get => _gesture;
         set
         {
             _gesture = value;
-            Text = Describe(value);
+            Text = HotkeyText.Describe(value);
         }
     }
 
-    public static string Describe(HotkeyGesture gesture)
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        var parts = new List<string>();
-        if (gesture.Modifiers.HasFlag(HotkeyModifiers.Win)) parts.Add("Win");
-        if (gesture.Modifiers.HasFlag(HotkeyModifiers.Control)) parts.Add("Ctrl");
-        if (gesture.Modifiers.HasFlag(HotkeyModifiers.Alt)) parts.Add("Alt");
-        if (gesture.Modifiers.HasFlag(HotkeyModifiers.Shift)) parts.Add("Shift");
-        parts.Add(gesture.VirtualKey == HotkeyGesture.VkSnapshot ? "PrtScn" : ((Keys)gesture.VirtualKey).ToString());
-        return string.Join(" + ", parts);
-    }
-
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-    {
-        // Tab та Escape лишаються діалогу, інакше з поля не вийти з клавіатури.
-        if (keyData is Keys.Tab or (Keys.Shift | Keys.Tab) or Keys.Escape)
+        // Tab та Escape лишаються вікну, інакше з поля не вийти з клавіатури.
+        if (ActualKey(e) is Key.Tab or Key.Escape)
         {
-            return base.ProcessCmdKey(ref msg, keyData);
+            base.OnPreviewKeyDown(e);
+            return;
         }
 
-        TryAccept(keyData);
-        return true;
+        TryAccept(ActualKey(e));
+        e.Handled = true;
     }
 
     // Для PrtScn Windows надсилає вікну лише WM_KEYUP, тому KeyDown її не бачить.
-    protected override void OnKeyUp(KeyEventArgs e)
+    protected override void OnPreviewKeyUp(KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.PrintScreen)
+        if (ActualKey(e) == Key.Snapshot)
         {
-            TryAccept(e.KeyData);
+            TryAccept(Key.Snapshot);
+            e.Handled = true;
         }
 
-        base.OnKeyUp(e);
+        base.OnPreviewKeyUp(e);
     }
 
-    private void TryAccept(Keys keyData)
-    {
-        var modifiers = HotkeyModifiers.None;
-        if (keyData.HasFlag(Keys.Control)) modifiers |= HotkeyModifiers.Control;
-        if (keyData.HasFlag(Keys.Alt)) modifiers |= HotkeyModifiers.Alt;
-        if (keyData.HasFlag(Keys.Shift)) modifiers |= HotkeyModifiers.Shift;
+    // З утриманим Alt WPF повідомляє Key.System, а справжню клавішу кладе в SystemKey.
+    private static Key ActualKey(KeyEventArgs e) => e.Key == Key.System ? e.SystemKey : e.Key;
 
-        var key = keyData & Keys.KeyCode;
-        var gesture = new HotkeyGesture(modifiers, (int)key);
-        if (key is not (Keys.ControlKey or Keys.ShiftKey or Keys.Menu) && gesture.IsValid)
+    private void TryAccept(Key key)
+    {
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt
+            or Key.LWin or Key.RWin)
+        {
+            return;
+        }
+
+        var pressed = Keyboard.Modifiers;
+        var modifiers = HotkeyModifiers.None;
+        if (pressed.HasFlag(ModifierKeys.Control)) modifiers |= HotkeyModifiers.Control;
+        if (pressed.HasFlag(ModifierKeys.Alt)) modifiers |= HotkeyModifiers.Alt;
+        if (pressed.HasFlag(ModifierKeys.Shift)) modifiers |= HotkeyModifiers.Shift;
+
+        var gesture = new HotkeyGesture(modifiers, KeyInterop.VirtualKeyFromKey(key));
+        if (gesture.IsValid)
         {
             Gesture = gesture;
         }

@@ -1,4 +1,4 @@
-// tests/LocalShot.Tests/SettingsFormTests.cs
+// tests/LocalShot.Tests/SettingsWindowTests.cs
 using LocalShot.Core.Annotations;
 using LocalShot.Core.Settings;
 using LocalShot.Settings;
@@ -6,7 +6,7 @@ using LocalShot.Settings;
 namespace LocalShot.Tests;
 
 /// <summary>Вікно створюється, але не показується, тому тест не забирає фокус.</summary>
-public class SettingsFormTests
+public class SettingsWindowTests
 {
     [Fact]
     public void ЗбереженняБезЗмінНеЗмінюєНалаштувань() => RunSta(() =>
@@ -23,12 +23,12 @@ public class SettingsFormTests
             HighlighterThickness = 33,
             TextFont = new FontSpec("Arial", 30, Bold: true),
         };
-        using var form = new SettingsForm(settings, autostart: true);
-        Assert.Equal(settings, form.Result);
-        Assert.True(form.AutostartRequested);
+        var window = new SettingsWindow(settings, autostart: true);
+        Assert.Equal(settings, window.Result);
+        Assert.True(window.AutostartRequested);
     });
 
-    // Контроли WinForms потребують STA, а xUnit запускає тести в MTA-потоках.
+    // Вікна WPF потребують STA, а xUnit запускає тести в MTA-потоках.
     private static void RunSta(Action action)
     {
         Exception? failure = null;

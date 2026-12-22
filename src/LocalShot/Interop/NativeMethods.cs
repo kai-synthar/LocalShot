@@ -63,6 +63,10 @@ internal static class NativeMethods
     [DllImport("shcore.dll")]
     public static extern int GetDpiForMonitor(IntPtr monitor, int type, out int dpiX, out int dpiY);
 
+    /// <summary>Чекає, доки Windows покаже наступний кадр робочого столу.</summary>
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmFlush();
+
     /// <summary>Ефективний DPI монітора, на якому лежить точка. Панелі масштабуються саме за ним.</summary>
     public static int DpiAt(Point point) =>
         GetDpiForMonitor(MonitorFromPoint(point, 2 /* MONITOR_DEFAULTTONEAREST */), 0, out int dpi, out _) == 0
