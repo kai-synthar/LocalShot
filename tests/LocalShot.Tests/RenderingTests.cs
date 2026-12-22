@@ -95,7 +95,7 @@ public class RenderingTests
 
         using var result = form.CreateResult();
         Assert.Equal(new Size(500, 300), result.Size);
-        Assert.Equal(Color.White.ToArgb(), result.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), result.GetPixel(499, 25).ToArgb()); // Порожнє місце між рядками.
 
         using var preview = new Bitmap(screen.Width, screen.Height, PixelFormat.Format32bppRgb);
         using (var g = Graphics.FromImage(preview))

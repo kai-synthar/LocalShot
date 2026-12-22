@@ -107,6 +107,14 @@ internal sealed class OverlayPanels
 
     public bool Contains(Point point) => Areas.Any(a => a.Contains(point));
 
+    /// <summary>
+    /// Підказка з'являється збоку від вертикальної панелі та під горизонтальною:
+    /// інакше вона закривала б сусідню кнопку й перехоплювала клік по ній.
+    /// </summary>
+    public Point TooltipLocation(OverlayButton button) => _placement.Tools.Contains(button.Bounds)
+        ? new Point(_placement.Tools.Right + S(4), button.Bounds.Top + S(6))
+        : new Point(button.Bounds.Left, button.Bounds.Bottom + S(6));
+
     public void Draw(Graphics g, PanelState state, OverlayButton? hovered)
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;

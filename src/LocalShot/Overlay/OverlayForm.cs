@@ -145,6 +145,13 @@ internal sealed class OverlayForm : Form
         NativeMethods.SetForegroundWindow(Handle);
     }
 
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        // Підказка є окремим вікном: без цього вона могла б пережити overlay і потрапити в наступний знімок.
+        _toolTip.Hide(this);
+        base.OnFormClosing(e);
+    }
+
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         // Тло повністю перекриває знімок; окреме заливання дало б мерехтіння.
@@ -460,7 +467,8 @@ internal sealed class OverlayForm : Form
             }
             else
             {
-                _toolTip.Show(hovered.Tooltip, this, hovered.Bounds.Left, hovered.Bounds.Bottom + S(6), 3000);
+                var location = _panels.TooltipLocation(hovered);
+                _toolTip.Show(hovered.Tooltip, this, location.X, location.Y, 3000);
             }
         }
 
@@ -695,7 +703,9 @@ internal sealed class OverlayForm : Form
         }
 
         string text = _textBox.Text;
-        var location = _textBox.Location;
+
+        // TextBox має внутрішній відступ: без поправки текст стрибнув би вбік після завершення введення.
+        var location = _textBox.Location + (Size)_textBox.GetPositionFromCharIndex(0);
         var size = AnnotationRenderer.MeasureText(text, _textBox.Font);
         CloseTextBox();
         if (!string.IsNullOrWhiteSpace(text))

@@ -191,7 +191,17 @@ internal static unsafe class DesktopDuplication
         }
     }
 
-    private static void Check(int hr) => Marshal.ThrowExceptionForHR(hr, new IntPtr(-1));
+    /// <summary>
+    /// Завжди COMException. Marshal.ThrowExceptionForHR для частини кодів кидає інші типи
+    /// (UnauthorizedAccessException, NotImplementedException), і запасний шлях через GDI не спрацював би.
+    /// </summary>
+    private static void Check(int hr)
+    {
+        if (hr < 0)
+        {
+            throw new COMException($"DXGI/D3D11: 0x{hr:X8}", hr);
+        }
+    }
 
     /// <summary>Власник одного COM-посилання.</summary>
     private sealed class ComRef(IntPtr pointer) : IDisposable
